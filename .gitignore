@@ -6,6 +6,7 @@
 /storage/**
 /database/*.sql
 !/database/supabase_schema.sql
+!/database/public_cache.sql
 !/database/mysql_local_schema.sql
 !/database/hostinger_indexes.sql
 /anotações.txt

@@ -45,21 +45,31 @@ function db(): PDO
             throw new RuntimeException('Driver de banco não suportado: ' . $driver);
         }
 
-        $pdo = new PostgresCompatiblePDO($dsn, $dbConfig['username'], $dbConfig['password'], [
+        $connection = new PostgresCompatiblePDO($dsn, $dbConfig['username'], $dbConfig['password'], [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES => false,
         ]);
         if ($driver === 'pgsql' && ($dbConfig['schema'] ?? '') !== '') {
-            $targetSchema = $dbConfig['schema'];
-            $statement = $pdo->prepare("SELECT set_config('search_path', quote_ident(?), false)");
-            $statement->execute([$targetSchema]);
-            if ($pdo->query('SELECT current_schema()')->fetchColumn() !== $targetSchema) {
+            $statement = $connection->prepare(
+                "SELECT set_config('search_path', quote_ident(n.nspname), false),
+                        (SELECT COUNT(*) FROM information_schema.views
+                         WHERE table_schema = n.nspname
+                           AND table_name IN ('active_matches','active_players','active_teams','active_classes')) AS active_views
+                   FROM pg_catalog.pg_namespace n
+                  WHERE n.nspname = ? AND has_schema_privilege(n.oid, 'USAGE')"
+            );
+            $statement->execute([$dbConfig['schema']]);
+            $schemaConfig = $statement->fetch();
+            if (!$schemaConfig) {
                 throw new RuntimeException('O schema configurado para o Interclasse está indisponível.');
             }
+            $connection->activeViewsEnabled = (int) $schemaConfig['active_views'] === 4;
+        } else {
+            $schema = $driver === 'pgsql' ? 'current_schema()' : 'DATABASE()';
+            $connection->activeViewsEnabled = (int) $connection->query("SELECT COUNT(*) FROM information_schema.views WHERE table_schema=$schema AND table_name IN ('active_matches','active_players','active_teams','active_classes')")->fetchColumn() === 4;
         }
-        $schema = $driver === 'pgsql' ? 'current_schema()' : 'DATABASE()';
-        $pdo->activeViewsEnabled = (int) $pdo->query("SELECT COUNT(*) FROM information_schema.views WHERE table_schema=$schema AND table_name IN ('active_matches','active_players','active_teams','active_classes')")->fetchColumn() === 4;
+        $pdo = $connection;
     }
 
     return $pdo;

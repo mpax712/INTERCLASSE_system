@@ -106,8 +106,14 @@ register_shutdown_function(function (): void {
 // Install the error boundary before loading config, sessions, PDO or services.
 require_once __DIR__ . '/../includes/match_helpers.php';
 
-if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET' && basename($_SERVER['SCRIPT_NAME'] ?? '') !== 'score.php') {
-    register_shutdown_function('public_cache_forget_all');
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET'
+    && in_array(basename($_SERVER['SCRIPT_NAME'] ?? ''), ['events.php', 'classes.php', 'teams.php', 'players.php', 'class_standings.php'], true)
+) {
+    register_shutdown_function(static function (): void {
+        if ($GLOBALS['api_response_sent'] && http_response_code() < 400) {
+            public_cache_forget_all();
+        }
+    });
 }
 
 function json_input(): array

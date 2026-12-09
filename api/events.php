@@ -3,20 +3,33 @@
 require __DIR__ . '/_bootstrap.php';
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET' && has_role(['admin'])) { require_api_roles(['admin']); json_response(['error'=>'A exclusão de eventos exige análise administrativa.', 'admin_url'=>'index.php?page=match_manager'],428); }
 
-ensure_interclasse_schema_updates();
-
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-    $eventColumns = 'id, name, description, created_by, start_date, end_date, place, status, group_count, best_thirds_count, teams_advancing_per_group, advancement_mode, roster_edit_until, archived, created_at';
-
-    if (!empty($_GET['id'])) {
-        $stmt = db()->prepare("SELECT {$eventColumns} FROM events WHERE id = ?");
-        $stmt->execute([(int) $_GET['id']]);
-        json_response(['data' => $stmt->fetch()]);
+    $hasEventId = !empty($_GET['id']);
+    $eventId = (int) ($_GET['id'] ?? 0);
+    $cacheKey = $hasEventId ? 'api:events:id:' . $eventId : 'api:events:all';
+    $cached = public_cache_read($cacheKey);
+    if ($cached !== null) {
+        json_response($cached);
     }
 
-    $stmt = db()->query("SELECT {$eventColumns} FROM events ORDER BY start_date DESC");
-    json_response(['data' => $stmt->fetchAll()]);
+    ensure_interclasse_schema_updates();
+    $eventColumns = 'id, name, description, created_by, start_date, end_date, place, status, group_count, best_thirds_count, teams_advancing_per_group, advancement_mode, roster_edit_until, archived, created_at';
+
+    if ($hasEventId) {
+        $stmt = db()->prepare("SELECT {$eventColumns} FROM events WHERE id = ?");
+        $stmt->execute([$eventId]);
+        $payload = ['data' => $stmt->fetch()];
+    } else {
+        $stmt = db()->query("SELECT {$eventColumns} FROM events ORDER BY start_date DESC");
+        $payload = ['data' => $stmt->fetchAll()];
+    }
+    if ($payload['data'] !== false) {
+        public_cache_write($cacheKey, $payload, 60);
+    }
+    json_response($payload);
 }
+
+ensure_interclasse_schema_updates();
 
 if ($_SERVER['REQUEST_METHOD'] === 'PUT') {
     require_api_roles(['admin']);

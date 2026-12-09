@@ -115,8 +115,6 @@ document.querySelectorAll('.deduct-points-btn').forEach(btn => {
 });
 </script>
 <?php endif; ?>
-<?php public_page_cache_finish($publicCacheKey, 120, $publicCacheEnabled); ?>
-
 <?php if ($eventId && has_role(['admin'])): ?>
 <script>
 // Handle general standings export button
@@ -132,3 +130,4 @@ if (exportBtn) {
 }
 </script>
 <?php endif; ?>
+<?php public_page_cache_finish($publicCacheKey, 120, $publicCacheEnabled); ?>

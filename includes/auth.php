@@ -54,6 +54,10 @@ function current_user(): ?array
     static $cachedUser = null;
     static $cachedUserId = null;
 
+    if (!has_app_session()) {
+        return null;
+    }
+
     start_app_session();
 
     if (empty($_SESSION['user_id'])) {
@@ -96,6 +100,12 @@ function current_user(): ?array
     $cachedUser = $user ?: null;
     $cachedUserId = $userId;
     return $cachedUser;
+}
+
+function has_app_session(): bool
+{
+    return session_status() === PHP_SESSION_ACTIVE || session_id() !== ''
+        || !empty($_COOKIE[session_name()]);
 }
 
 function is_logged_in(): bool

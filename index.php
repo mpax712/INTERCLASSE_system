@@ -2,10 +2,6 @@
 
 require_once __DIR__ . '/includes/match_helpers.php';
 
-if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
-    register_shutdown_function('public_cache_forget_all');
-}
-
 $appConfig = config()['app'];
 $debug = (bool) ($appConfig['debug'] ?? false);
 error_reporting(E_ALL);
@@ -112,6 +108,16 @@ $file = $routes[$page] ?? $routes['home'];
 if ($page === 'export_csv' || $page === 'export_class_standings_csv') {
     require __DIR__ . '/' . $file;
     exit;
+}
+
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST'
+    && in_array($page, ['classes', 'create_event', 'event', 'events', 'match_manager', 'teams', 'players'], true)
+) {
+    register_shutdown_function(static function (): void {
+        if (http_response_code() < 400) {
+            public_cache_forget_all();
+        }
+    });
 }
 
 ob_start();

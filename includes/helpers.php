@@ -55,6 +55,10 @@ function verify_csrf(): void
 
 function flash(?string $message = null, string $type = 'success'): ?array
 {
+    if ($message === null && !has_app_session()) {
+        return null;
+    }
+
     start_app_session();
 
     if ($message !== null) {
@@ -253,7 +257,10 @@ function public_cache_file(string $key): string
 
 function public_cache_read(string $key): ?array
 {
-    if(getenv('VERCEL')==='1')return null;
+    if (getenv('VERCEL') === '1') {
+        require_once __DIR__ . '/SharedPublicCache.php';
+        return SharedPublicCache::read($key);
+    }
     $file = public_cache_file($key);
     if (!is_file($file)) {
         return null;
@@ -269,7 +276,11 @@ function public_cache_read(string $key): ?array
 
 function public_cache_write(string $key, array $data, int $ttl): void
 {
-    if(getenv('VERCEL')==='1')return;
+    if (getenv('VERCEL') === '1') {
+        require_once __DIR__ . '/SharedPublicCache.php';
+        SharedPublicCache::write($key, $data, $ttl);
+        return;
+    }
     $dir = public_cache_dir();
     if (!is_dir($dir)) {
         @mkdir($dir, 0755, true);
@@ -311,6 +322,12 @@ function public_cache_forget_prefix(string $prefix): void
 
 function public_cache_forget_all(): void
 {
+    if (getenv('VERCEL') === '1') {
+        require_once __DIR__ . '/SharedPublicCache.php';
+        SharedPublicCache::invalidate();
+        return;
+    }
+
     $dir = public_cache_dir();
     if (!is_dir($dir)) {
         return;
