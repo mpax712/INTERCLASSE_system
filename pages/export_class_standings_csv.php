@@ -31,7 +31,7 @@ header('Content-Disposition: attachment; filename="classificacao-geral-turmas-' 
 $classStandings = get_class_standings($eventId);
 
 fputcsv($output, ['CLASSIFICACAO GERAL DAS TURMAS - ' . $event['name']], ';');
-fputcsv($output, ['Periodo', date('d/m/Y', strtotime($event['start_date'])) . ($event['end_date'] ? ' a ' . date('d/m/Y', strtotime($event['end_date'])) : '')], ';');
+fputcsv($output, ['Periodo', format_event_start_date($event['start_date']) . ($event['end_date'] ? ' a ' . date('d/m/Y', strtotime($event['end_date'])) : '')], ';');
 fputcsv($output, ['Local do evento', $event['place'] ?: 'A definir'], ';');
 fputcsv($output, ['Gerado em', date('d/m/Y H:i')], ';');
 fputcsv($output, [], ';');

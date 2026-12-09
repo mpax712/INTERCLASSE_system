@@ -259,7 +259,7 @@ class ExportService
         // Header section
         fputcsv($output, ['CLASSIFICAÇÃO GERAL DO INTERCLASSE'], ';');
         fputcsv($output, ['Evento', $event['name']], ';');
-        fputcsv($output, ['Período', date('d/m/Y', strtotime($event['start_date'])) . ($event['end_date'] ? ' a ' . date('d/m/Y', strtotime($event['end_date'])) : '')], ';');
+        fputcsv($output, ['Período', format_event_start_date($event['start_date']) . ($event['end_date'] ? ' a ' . date('d/m/Y', strtotime($event['end_date'])) : '')], ';');
         fputcsv($output, ['Local', $event['place'] ?: 'A definir'], ';');
         fputcsv($output, ['Gerado em', date('d/m/Y H:i')], ';');
         fputcsv($output, [], ';');
@@ -415,7 +415,7 @@ class ExportService
 
     private static function formatPeriod(array $event): string
     {
-        return date('d/m/Y', strtotime($event['start_date']))
+        return format_event_start_date($event['start_date'])
             . ($event['end_date'] ? ' a ' . date('d/m/Y', strtotime($event['end_date'])) : '');
     }
 

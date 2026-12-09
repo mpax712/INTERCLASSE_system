@@ -11,5 +11,10 @@ scripts
 *.zip
 anota*.txt
 node_modules
+backup_original_*
+modelo_ficticio_*
+credenciais_demo_*
+manifesto_demo_*
+validacao_demo_*
 README.md
 api/README.md

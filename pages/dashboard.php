@@ -157,7 +157,7 @@ $modalityReadiness = db()->query(
                 <tr>
                     <td data-label="Evento"><?= e($event['name']) ?></td>
                     <td data-label="Responsável"><?= e($event['responsible_name']) ?></td>
-                    <td data-label="Período"><?= e(date('d/m/Y', strtotime($event['start_date']))) ?></td>
+                    <td data-label="Período"><?= e(format_event_start_date($event['start_date'])) ?></td>
                     <td data-label="Status"><span class="<?= e(status_pill_class($event['status'])) ?>"><?= e(event_status_label($event['status'])) ?></span></td>
                     <td data-label="Ações"><a class="btn btn-sm btn-outline-primary" href="index.php?page=event&id=<?= (int) $event['id'] ?>">Abrir</a></td>
                 </tr>

@@ -30,6 +30,7 @@ $config = [
         'username' => getenv('DB_USERNAME') ?: 'postgres.qligtwmuqawnsjhjklcr',
         'password' => getenv('DB_PASSWORD') ?: '',
         'sslmode' => getenv('DB_SSLMODE') ?: 'require',
+        'schema' => getenv('INTERCLASSE_DB_SCHEMA') ?: '',
         'charset' => getenv('DB_CHARSET') ?: 'utf8mb4',
     ],
     'app' => [

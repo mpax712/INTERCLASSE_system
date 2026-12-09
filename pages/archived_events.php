@@ -133,7 +133,7 @@ $events = $stmt->fetchAll();
                 <div class="event-meta-grid">
                     <div class="event-meta-item">
                         <span>Período</span>
-                        <strong><?= e(date('d/m/Y', strtotime($event['start_date']))) ?><?= $event['end_date'] ? ' até ' . e(date('d/m/Y', strtotime($event['end_date']))) : '' ?></strong>
+                        <strong><?= e(format_event_start_date($event['start_date'])) ?><?= $event['end_date'] ? ' até ' . e(date('d/m/Y', strtotime($event['end_date']))) : '' ?></strong>
                     </div>
                     <div class="event-meta-item">
                         <span>Times</span>

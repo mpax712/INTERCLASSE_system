@@ -42,7 +42,7 @@ function enforce_session_timeout(): void
 
     if (($now - $lastActivity) > 3600) {
         $_SESSION = [];
-        session_destroy();
+        session_regenerate_id(true);
         return;
     }
 
@@ -52,22 +52,23 @@ function enforce_session_timeout(): void
 function current_user(): ?array
 {
     static $cachedUser = null;
-    static $loaded = false;
+    static $cachedUserId = null;
 
-    if ($loaded) {
-        return $cachedUser;
-    }
-
-    $loaded = true;
     start_app_session();
 
     if (empty($_SESSION['user_id'])) {
         $cachedUser = null;
+        $cachedUserId = null;
         return null;
     }
 
+    $userId = (int) $_SESSION['user_id'];
+    if ($cachedUserId === $userId) {
+        return $cachedUser;
+    }
+
     $stmt = db()->prepare('SELECT id, name, email, role FROM users WHERE id = ?');
-    $stmt->execute([$_SESSION['user_id']]);
+    $stmt->execute([$userId]);
     $user = $stmt->fetch();
 
     if ($user) {
@@ -93,6 +94,7 @@ function current_user(): ?array
     }
 
     $cachedUser = $user ?: null;
+    $cachedUserId = $userId;
     return $cachedUser;
 }
 
@@ -126,6 +128,9 @@ function require_roles(array $roles): void
 
 function login_user(string $email, string $password): bool
 {
+    start_app_session();
+    $email = trim($email);
+
     // Rate limiting check
     $ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
     if (!check_rate_limit('login_' . $ip, 5, 300)) {
@@ -142,7 +147,7 @@ function login_user(string $email, string $password): bool
         return false;
     }
 
-    $stmt = db()->prepare('SELECT * FROM users WHERE email = ?');
+    $stmt = db()->prepare('SELECT id, password_hash FROM users WHERE lower(email) = lower(?)');
     $stmt->execute([$email]);
     $user = $stmt->fetch();
 
@@ -167,8 +172,9 @@ function login_user(string $email, string $password): bool
         $updateStmt->execute([$storedHash, $user['id']]);
     }
 
-    start_app_session();
-    session_regenerate_id(true);
+    if (!session_regenerate_id(true)) {
+        throw new RuntimeException('Não foi possível renovar a sessão de login.');
+    }
     $_SESSION['user_id'] = (int) $user['id'];
     $_SESSION['last_activity_at'] = time();
 

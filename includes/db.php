@@ -50,6 +50,14 @@ function db(): PDO
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES => false,
         ]);
+        if ($driver === 'pgsql' && ($dbConfig['schema'] ?? '') !== '') {
+            $targetSchema = $dbConfig['schema'];
+            $statement = $pdo->prepare("SELECT set_config('search_path', quote_ident(?), false)");
+            $statement->execute([$targetSchema]);
+            if ($pdo->query('SELECT current_schema()')->fetchColumn() !== $targetSchema) {
+                throw new RuntimeException('O schema configurado para o Interclasse está indisponível.');
+            }
+        }
         $schema = $driver === 'pgsql' ? 'current_schema()' : 'DATABASE()';
         $pdo->activeViewsEnabled = (int) $pdo->query("SELECT COUNT(*) FROM information_schema.views WHERE table_schema=$schema AND table_name IN ('active_matches','active_players','active_teams','active_classes')")->fetchColumn() === 4;
     }

@@ -691,6 +691,14 @@ if (in_array($action, ['finish', 'wo', 'set_winner'], true) && in_array($match['
     maybe_generate_next_knockout_stage((int) $match['event_id'], $match['modality'], $match['stage'], $match['gender'] ?? 'masculino');
 }
 
+if (in_array($action, ['finish', 'wo', 'set_winner', 'cancel'], true)) {
+    if ($match['stage'] === 'grupo') {
+        fill_scheduled_group_slots((int) $match['event_id'], $match['modality'], $match['gender'] ?? 'masculino');
+    } else {
+        advance_scheduled_team_winner($matchId, $winnerTeamId === null ? null : (int) $winnerTeamId);
+    }
+}
+
 // Automatically calculate class points when finals complete
 if (in_array($action, ['finish', 'wo', 'set_winner'], true) && $match['stage'] === 'final') {
     calculate_class_points((int) $match['event_id'], $match['modality'], $match['gender']);

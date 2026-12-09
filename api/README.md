@@ -6,6 +6,8 @@ Todas as respostas usam JSON. Rotas de leitura são públicas quando a tela tamb
 
 `GET /api/auth.php` retorna o usuário logado.
 
+Envie o POST com `Content-Type: application/json`. O login espera `email` e `password` como texto; o e-mail é comparado sem diferenciar maiúsculas de minúsculas. Reutilize o cookie de sessão nas chamadas seguintes (`credentials: 'same-origin'` no fetch do próprio site ou um cookie jar no cliente HTTP).
+
 `POST /api/auth.php`
 
 ```json
@@ -17,6 +19,17 @@ Todas as respostas usam JSON. Rotas de leitura são públicas quando a tela tamb
 ```json
 {"action":"logout"}
 ```
+
+Respostas de autenticação: `400` para JSON inválido, `422` para campos ausentes ou de tipo incorreto, `401` para credenciais recusadas e `405` para métodos diferentes de GET/POST. Erros de conexão ou de sessão retornam `500`, sem expor dados internos quando `APP_DEBUG=false`.
+
+Para verificar configuração, conexão, campos de usuários e compatibilidade dos hashes sem alterar dados:
+
+```bash
+php scripts/check_auth.php
+php scripts/check_auth.php --email=usuario@escola.local
+```
+
+Use no terminal o mesmo ambiente de conexão do servidor PHP. O PHP não lê `.env` automaticamente: exporte as variáveis ou configure `includes/config.local.php`. No Vercel, configure as variáveis no painel da hospedagem. O diagnóstico não verifica a senha nem grava sessões.
 
 ## Jogos e resultados
 

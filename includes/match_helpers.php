@@ -1549,10 +1549,70 @@ function direct_confrontation_result(int $teamA, int $teamB, array $matches): in
     return 0;
 }
 
+function group_rank_team(int $eventId, string $modality, string $gender, string $group, int $position): ?int
+{
+    if (!group_stage_is_complete($eventId, $modality, $gender)) {
+        return null;
+    }
+
+    $ranking = calculate_standings($eventId, $modality, $group, $gender);
+    return $ranking[$position - 1]['team_id'] ?? null;
+}
+
+function fill_scheduled_group_slots(int $eventId, string $modality, string $gender): ?int
+{
+    $stmt = db()->prepare(
+        "SELECT id, status, home_team_id, away_team_id, qualification_sources FROM matches
+         WHERE event_id = ? AND modality = ? AND gender = ? AND stage <> 'grupo' AND qualification_sources IS NOT NULL"
+    );
+    $stmt->execute([$eventId, $modality, $gender]);
+    $matches = $stmt->fetchAll();
+    $updated = null;
+
+    foreach ($matches as $match) {
+        $sources = json_decode($match['qualification_sources'], true) ?? [];
+        foreach (['home', 'away'] as $side) {
+            $origin = $sources[$side] ?? [];
+            if (($origin['type'] ?? '') !== 'group_rank') {
+                continue;
+            }
+            $updated ??= 0;
+            if ($match['status'] !== 'agendada') {
+                continue;
+            }
+            $teamId = group_rank_team($eventId, $modality, $gender, $origin['group'], (int) $origin['position']);
+            if ($teamId !== (isset($match[$side . '_team_id']) ? (int) $match[$side . '_team_id'] : null)) {
+                $update = db()->prepare("UPDATE matches SET {$side}_team_id = ?, version = version + 1 WHERE id = ? AND status = 'agendada'");
+                $update->execute([$teamId, $match['id']]);
+                $updated += $update->rowCount();
+            }
+        }
+    }
+
+    return $updated;
+}
+
+function advance_scheduled_team_winner(int $matchId, ?int $winnerTeamId): void
+{
+    foreach (['home', 'away'] as $side) {
+        $stmt = db()->prepare(
+            "UPDATE matches SET {$side}_team_id = ?, version = version + 1
+             WHERE {$side}_source_match_id = ? AND status = 'agendada' AND archived_at IS NULL
+             AND COALESCE({$side}_team_id, 0) <> ?"
+        );
+        $stmt->execute([$winnerTeamId, $matchId, $winnerTeamId ?? 0]);
+    }
+}
+
 function generate_knockout_matches(int $eventId, string $modality, string $gender = 'masculino'): int
 {
     if (!group_stage_is_complete($eventId, $modality, $gender)) {
         return 0;
+    }
+
+    $scheduled = fill_scheduled_group_slots($eventId, $modality, $gender);
+    if ($scheduled !== null) {
+        return $scheduled;
     }
 
     $groupsStmt = db()->prepare('SELECT DISTINCT group_name FROM teams WHERE event_id = ? AND modality = ? AND gender = ? AND group_name <> "" ORDER BY group_name');

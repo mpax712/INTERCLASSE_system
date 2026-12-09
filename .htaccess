@@ -1,0 +1,3 @@
+<FilesMatch "^(backup_original_|modelo_ficticio_|credenciais_demo_|manifesto_demo_|validacao_demo_)">
+    Require all denied
+</FilesMatch>

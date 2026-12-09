@@ -181,6 +181,11 @@ function score_type_for_modality(string $modality): string
     return modality_definition($modality)['score_type'] ?? 'pontos';
 }
 
+function format_event_start_date(?string $date): string
+{
+    return $date ? date('d/m/Y', strtotime($date)) : 'A definir';
+}
+
 function format_datetime(?string $value): string
 {
     if (!$value) {

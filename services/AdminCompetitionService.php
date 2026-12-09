@@ -382,7 +382,13 @@ final class AdminCompetitionService
             $this->pdo->prepare('UPDATE teams SET class_name=? WHERE class_name=?')->execute([$row['name'],$old['name']]);
             $this->pdo->prepare('UPDATE class_standings SET class_name=? WHERE class_name=?')->execute([$row['name'],$old['name']]);
         }
-        if($table==='events'&&isset($row['end_date'])&&$row['end_date']==='')$row['end_date']=null;
+        if ($table === 'events') {
+            foreach (['start_date', 'end_date'] as $field) {
+                if (($row[$field] ?? null) === '') {
+                    $row[$field] = null;
+                }
+            }
+        }
         if($table==='events'&&isset($row['roster_edit_until'])){$row['roster_edit_until']=$row['roster_edit_until']===''?null:str_replace('T',' ',$row['roster_edit_until']);if($row['roster_edit_until']&&!strtotime($row['roster_edit_until']))throw new AdminOperationException('Prazo de elenco inválido.');}
         $newId=$this->write($table,$row);
         if($table==='events'&&!$id){
@@ -556,7 +562,19 @@ final class AdminCompetitionService
                         $hasOrigin=true;$parent=$state['matches'][$sourceId]??null;
                         if($parent&&!$parent['archived_at']&&$parent['review_state']==='ready'){$expectedTeam=$parent['winner_team_id'];$expectedPlayer=$parent['winner_player_id'];}
                     } elseif(($sources[$side]['type']??'')==='group_rank') {
-                        $hasOrigin=true;$origin=$sources[$side];$ranks=$this->active(fn()=>game_is_new_modality($row['modality'])?game_group_standings((int)$row['event_id'],$row['modality'],$origin['group']??null):calculate_standings((int)$row['event_id'],$row['modality'],$origin['group']??null,$row['gender']));$qualified=$ranks[max(0,(int)($origin['position']??1)-1)]??null;$expectedPlayer=$qualified['player_id']??null;$expectedTeam=$qualified['team_id']??($expectedPlayer?($state['players'][$expectedPlayer]['team_id']??null):null);
+                        $hasOrigin = true;
+                        $origin = $sources[$side];
+                        if (game_is_new_modality($row['modality'])) {
+                            $ranks = $this->active(fn () => game_group_standings((int) $row['event_id'], $row['modality'], $origin['group'] ?? null));
+                            $qualified = $ranks[max(0, (int) ($origin['position'] ?? 1) - 1)] ?? null;
+                            $expectedPlayer = $qualified['player_id'] ?? null;
+                            $expectedTeam = $qualified['team_id'] ?? ($expectedPlayer ? ($state['players'][$expectedPlayer]['team_id'] ?? null) : null);
+                        } else {
+                            $expectedTeam = $this->active(fn () => group_rank_team(
+                                (int) $row['event_id'], $row['modality'], $row['gender'],
+                                $origin['group'], (int) $origin['position']
+                            ));
+                        }
                     }
                     if($hasOrigin && $expectedPlayer && !in_array($row['status'],['encerrada','wo'],true)) {
                         $qualifiedPlayer=$state['players'][$expectedPlayer]??null;
